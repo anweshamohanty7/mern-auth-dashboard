@@ -1,10 +1,11 @@
 import nodemailer from "nodemailer";
 
 export async function sendOtpEmail(email, otp, purpose = "verify your email") {
-  const configured = process.env.SMTP_HOST && process.env.SMTP_USER &&
-    process.env.SMTP_PASS;
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const senderName = process.env.EMAIL_FROM_NAME || "Northstar Workspace";
 
-  if (!configured) {
+  if (!apiKey || !senderEmail) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("Email service is not configured.");
     }
@@ -12,17 +13,23 @@ export async function sendOtpEmail(email, otp, purpose = "verify your email") {
     return;
   }
 
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === "true",
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email }],
+      subject: "Your account security code",
+      textContent: `Your code to ${purpose} is ${otp}. It expires in 10 minutes.`
+    })
   });
 
-  await transporter.sendMail({
-    from: process.env.EMAIL_FROM || process.env.SMTP_USER,
-    to: email,
-    subject: "Your account security code",
-    text: `Your code to ${purpose} is ${otp}. It expires in 10 minutes.`
-  });
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Brevo API error (${response.status}): ${errorBody}`);
+  }
 }
