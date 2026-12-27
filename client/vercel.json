@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://mern-auth-dashboard-1fek.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
