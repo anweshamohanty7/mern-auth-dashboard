@@ -149,16 +149,4 @@ flowchart LR
     A -->|JWT validation| A
 ```
 
-## 10,000 concurrent users: architecture discussion
 
-For a larger workload, avoid running the application as one process on one server:
-
-1. Deploy multiple stateless Express API instances behind a cloud load balancer.
-2. Use a managed MongoDB replica set or sharded cluster, indexes, connection pooling and query monitoring.
-3. Add Redis for rate-limit counters, short-lived OTP/session-related data and caching where appropriate.
-4. Move email delivery to a queue (for example, a managed queue) and background workers so email latency does not block API requests.
-5. Use a CDN for static React assets and object storage for uploaded files.
-6. Add autoscaling, health checks, centralized logs, metrics, tracing, backups and disaster recovery.
-7. Load-test realistic login, registration and dashboard traffic before choosing instance/database sizes.
-
-Cloud computing helps by providing on-demand compute, managed databases, load balancing, autoscaling, CDN, queues, monitoring and geographically distributed infrastructure. It improves elasticity and availability, but it does not automatically make an application scalable: database design, indexes, caching, queueing and load testing remain essential.
